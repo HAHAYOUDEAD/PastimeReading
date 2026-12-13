@@ -163,7 +163,7 @@ namespace PastimeReading
         }
 
         */
-        public override void OnApplicationStart()
+        public override void OnInitializeMelon()
 		{
             // Load main asset
             loadBundle = AssetBundle.LoadFromFile("Mods/pastimeReading/pastimeReadingAssets.ass");
@@ -180,10 +180,13 @@ namespace PastimeReading
             Settings.OnLoad();
 
             // Check if soft dependencies present
+            // AudioManager is disabled until its author updates it for the current game
+            /*
             if (Utility.IsAssemblyPresent(Utility.audioManagerAssemblyName))
             {
                 SoundManager.audioEnabled = true;
             }
+            */
 
             if (Utility.IsAssemblyPresent(Utility.unityExplorerAssemblyName))
             {

@@ -1,4 +1,5 @@
-﻿using AudioMgr;
+﻿// AudioManager is disabled until its author updates it for the current game
+//using AudioMgr;
 
 namespace PastimeReading
 {
@@ -8,8 +9,8 @@ namespace PastimeReading
 		public static bool audioEnabled = false;
 		//public static bool audioInitiated = false;
 
-        public static ClipManager? clipManagerBundle;
-        public static Shot? soundSource;
+        //public static ClipManager? clipManagerBundle;
+        //public static Shot? soundSource;
 
         public static void AnimatorStateDJ(string animState, string clip, int random)
 		{
@@ -39,12 +40,12 @@ namespace PastimeReading
 
 		public static void PrepareAudio()
 		{
-            clipManagerBundle = AudioMaster.NewClipManager();
-            clipManagerBundle.LoadAllClipsFromBundle(ReadMain.loadBundle);
-            soundSource = AudioMaster.CreatePlayerShot(AudioMaster.SourceType.SFX);
+            //clipManagerBundle = AudioMaster.NewClipManager();
+            //clipManagerBundle.LoadAllClipsFromBundle(ReadMain.loadBundle);
+            //soundSource = AudioMaster.CreatePlayerShot(AudioMaster.SourceType.SFX);
         }
 
-		public static void PlayAudioClip(string clipName) => soundSource.Play(clipManagerBundle.GetClip(clipName));
+		public static void PlayAudioClip(string clipName) { } //=> soundSource.Play(clipManagerBundle.GetClip(clipName));
 
 	}
 }
