@@ -44,6 +44,9 @@
 
     <!--This is the list of assemblies that the mod references. Most of these are unnecessary for normal mods, but are included here for completeness.-->
     <ItemGroup>
+        <Reference Include="AudioManager">
+          <HintPath>C:\SteamLibrary\steamapps\common\TheLongDark\Mods\AudioManager.dll</HintPath>
+        </Reference>
         <Reference Include="MelonLoader" />
         <Reference Include="0Harmony" />
         <Reference Include="AssetRipper.VersionUtilities" />
@@ -207,11 +210,15 @@
         <Reference Include="UnityEngine.XRModule" />
         <Reference Include="UnityEngine.Il2CppAssetBundleManager" />
         <Reference Include="UnityEngine.Il2CppImageConversionManager" />
+        <Reference Include="UnityExplorer.ML.IL2CPP.net6preview.interop">
+          <HintPath>C:\SteamLibrary\steamapps\common\TheLongDark\Mods\UnityExplorer.ML.IL2CPP.net6preview.interop.dll</HintPath>
+        </Reference>
     </ItemGroup>
     <ItemGroup>
       <Using Include="Il2Cpp" />
       <Using Include="Il2CppTMPro" />
       <Using Include="MelonLoader" />
+      <Using Include="System.Collections;" />
       <Using Include="System.ConsoleColor">
         <Alias>CC</Alias>
       </Using>

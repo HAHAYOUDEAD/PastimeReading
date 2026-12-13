@@ -1,49 +1,50 @@
-﻿namespace PastimeReading
+﻿using AudioMgr;
+
+namespace PastimeReading
 {
 	public static class SoundManager
 	{
-        private static string stateLast;
-        public static bool initDone;
+		private static string? stateLast;
+		public static bool audioEnabled = false;
+		//public static bool audioInitiated = false;
 
-        public static void InitSounds()
-		{
-			AkSoundEngine.AddBasePath(ReadMain.modsPath);
-            AkSoundEngine.LoadFilePackage("pastimeReading/pastimeReadingSounds.pck", out uint num);
-            SoundManager.initDone = true;
-		}
+        public static ClipManager? clipManagerBundle;
+        public static Shot? soundSource;
 
-		public static void AnimatorStateDJ(string state, string wwiseEvent)
+        public static void AnimatorStateDJ(string animState, string clip, int random)
 		{
-			if (ReadMain.handsAnim.GetCurrentAnimatorStateInfo(0).IsName(state))
+			if (AA.currentAnimator.GetCurrentAnimatorStateInfo(0).IsName(animState))
 			{
-				if (SoundManager.stateLast != state)
+				if (stateLast != animState)
 				{
-					AkSoundEngine.PostEvent(wwiseEvent, ReadMain.hands);
-				}
-				SoundManager.stateLast = state;
+					if (random > 1)
+					{
+						var r = new System.Random();
+						int c = r.Next(1, random);
+						PlayAudioClip(clip + "_" + c);                       
+					}
+					else PlayAudioClip(clip);
+
+                }
+				stateLast = animState;
 				return;
 			}
-			if (SoundManager.stateLast == state)
+			if (stateLast == animState)
 			{
-				SoundManager.stateLast = null;
+				stateLast = null;
 			}
-		}
-
-		public static void AnimatorStateDJAC(string animState, AudioClip clip)
-		{
-            if (ReadMain.handsAnim.GetCurrentAnimatorStateInfo(0).IsName(animState))
-            {
-                if (SoundManager.stateLast != animState)
-                {
-					// play clip
-                }
-                SoundManager.stateLast = animState;
-                return;
-            }
-            if (SoundManager.stateLast == animState)
-            {
-                SoundManager.stateLast = null;
-            }
+            Utility.Log(CC.Cyan, "animator state DJ");
         }
+
+
+		public static void PrepareAudio()
+		{
+            clipManagerBundle = AudioMaster.NewClipManager();
+            clipManagerBundle.LoadAllClipsFromBundle(ReadMain.loadBundle);
+            soundSource = AudioMaster.CreatePlayerShot(AudioMaster.SourceType.SFX);
+        }
+
+		public static void PlayAudioClip(string clipName) => soundSource.Play(clipManagerBundle.GetClip(clipName));
+
 	}
 }

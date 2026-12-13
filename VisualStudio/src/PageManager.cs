@@ -10,11 +10,6 @@
 
         public static string bookFileName = "book.txt";
 
-        // idle randomizer values
-        private static float a = 0.5f;
-        private static float f = 0.0f;
-        private static int i = 0;
-        private static float o;
 
         private static int animatorSifter = 0;
 
@@ -28,7 +23,7 @@
         private static int firstChar;
         private static int lastChar;
 
-        private static readonly int chunkSize = 20000;
+        private static readonly int chunkSize = 2000000;
         private static int splitCurrentSymbol = 0;
         private static string chunkContents;
 
@@ -39,6 +34,23 @@
         // misc
         public static Color bookTitleColor = Color.white;
         public static Color bookAuthorColor = Color.white;
+
+        public enum BookSetupStage
+        { 
+            RTLsetup,
+            FileRead,
+            FontSetup,
+            SplitToPages,
+            SetCurrentPage,
+            CleanUp
+        }
+
+        public enum BookState
+        {
+            Unused,
+            Cover,
+            Opened
+        }
 
         private static readonly string emptyBookPlaceholder = 
             "All work and no play makes Waltz a dull boy.\n" +
@@ -66,11 +78,11 @@
             "All work and no play makes Waltz a dull boy.";
 
 
-        public static void InitPages(string stage)
+        public static void InitPages(BookSetupStage stage)
 		{
             splitCurrentSymbol = 0;
 
-            if (stage == "rtl") // manage RTL text orientation, actual characters fix is applied in "Read", should be done before "Read"
+            if (stage == BookSetupStage.RTLsetup) // manage RTL text orientation, actual characters fix is applied in "Read", should be done before "Read"
             {
                 currentlyRTL = Settings.options.enableRTL;
 
@@ -94,10 +106,10 @@
                 }
             }
 
-            if (stage == "read") // reads from file into variables
+            if (stage == BookSetupStage.FileRead) // reads from file into variables
             {
                 // load book text
-                StreamReader streamReader = new StreamReader(ReadMain.modsPath + "/pastimeReading/" + bookFileName);
+                StreamReader streamReader = new StreamReader(ReadMain.modsPath + "pastimeReading/" + bookFileName);
                 while (!streamReader.EndOfStream)
                 {
                     for (int i = 0; i < 2; i++)
@@ -121,13 +133,13 @@
 
                 if (bookContents == null || bookContents.Length <= 1)
                 {
-                    MelonLogger.Msg(ConsoleColor.Yellow, "Book content is empty!");
+                    Utility.Log(CC.Yellow, "Book content is empty!");
                     bookContents = emptyBookPlaceholder;
                 }
 
             }
 
-            if (stage == "font") // sets up font and alignment, should run before "split"
+            if (stage == BookSetupStage.FontSetup) // sets up font and alignment, should run before "split"
             {
                 ReadMain.p1Text.fontSize = (float)Settings.options.fontSize;
                 ReadMain.p2Text.fontSize = (float)Settings.options.fontSize;
@@ -168,7 +180,7 @@
 
             }
 
-            if (stage == "split") // calculates pages and splits text from variable
+            if (stage == BookSetupStage.SplitToPages) // calculates pages and splits text from variable
             {
                 splitPages = new string[0];
                 
@@ -225,11 +237,11 @@
                 }
             }
 
-            if (stage == "page") // sets current page, ensures the current page is odd, should run after "split"
+            if (stage == BookSetupStage.SetCurrentPage) // sets current page, ensures the current page is odd, should run after "split"
             {
-                if (Settings.options.currentPage < splitPages.Length)
+                if (Settings.options.currentPageSettings < splitPages.Length)
                 {
-                    currentPage = Settings.options.currentPage;
+                    currentPage = Settings.options.currentPageSettings;
                 }
                 else if (splitPages.Length % 2 != 0) // currentPage should be odd
                 {
@@ -241,7 +253,7 @@
                 }
             }
 
-            if (stage == "setup") // defines page content, flips the book for RTL, should run last
+            if (stage == BookSetupStage.CleanUp) // defines page content, flips the book for RTL, should run last
             {
                 TurnpageVisible(false);
 
@@ -264,9 +276,11 @@
                 ReadMain.titleText.color = bookTitleColor;
                 ReadMain.authorText.color = bookAuthorColor;
 
+                
                 if (Settings.options.enableRTL)
                 {
-                    ReadMain.hands.transform.localScale = new Vector3(-1f, 1f, 1f);
+                    //ReadMain.importedRig.transform.localScale = new Vector3(-1f, 1f, 1f);
+                    ReadMain.weaponCamera.transform.localScale = new Vector3(-1f, 1f, 1f);
                     SetPage("p2", currentPage);
                     if (splitPages.Length > 1)
                     {
@@ -280,7 +294,8 @@
                 }
                 else
                 {
-                    ReadMain.hands.transform.localScale = new Vector3(1f, 1f, 1f);
+                    //ReadMain.importedRig.transform.localScale = new Vector3(1f, 1f, 1f);
+                    ReadMain.weaponCamera.transform.localScale = new Vector3(1f, 1f, 1f);
                     SetPage("p1", currentPage);
                     if (splitPages.Length > 1)
                     {
@@ -292,6 +307,7 @@
                         ReadMain.p2PageText.text = "";
                     }
                 }
+                
             }
         }
 
@@ -357,48 +373,15 @@
 
         }
 
-        // Idle randomizer
-        public static void IdleFluc()
-		{
-			o += Time.deltaTime;
-			if (o <= 0.1f)
-			{
-				return;
-			}
-			o = 0f;
 
-			if (f < 1f)
-			{
-				a += ((i == 0) ? 0.03f : -0.03f); // add if i is 0, otherwise substract
-                if (a > 0.9f)
-				{
-					i = 1;
-				}
-				if (a < 0.1f)
-				{
-					i = 0;
-				}
-				ReadMain.handsAnim.SetFloat("idle_random", a);
-				f += 0.1f;
-				return;
-			}
-
-			i = UnityEngine.Random.Range(0, 2);
-			f = 0f;
-
-			if ((double)UnityEngine.Random.value <= 0.001) // random idle variation
-            {
-				ReadMain.handsAnim.SetTrigger("scratch_ear"); 
-			}
-		}
 
         // Fire PageFlip() at specified points of animator state
         public static void AnimatorStateSifter(string state, float clipTimeStart, float clipTimeEnd)
 		{
-			float animTime = ReadMain.handsAnim.GetCurrentAnimatorStateInfo(0).normalizedTime % 1f;
-			if (ReadMain.handsAnim.GetCurrentAnimatorStateInfo(0).IsName(state))
+			float animTime = AA.currentAnimator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1f;
+			if (AA.currentAnimator.IsInState(state))
 			{
-				if (animatorSifter == 0) // state enter
+				if (animTime > 0.2f && animatorSifter == 0) // state enter
                 {
 					animatorSifter = 1;
 					PageFlip("firstFrame", Settings.options.enableRTL);
@@ -449,8 +432,8 @@
 
             if (aEvent == "firstFrame") // start of animation
             {
-				TurnpageVisible(true);
-				if (currentTurn == "next")
+                TurnpageVisible(true);
+                if (currentTurn == "next")
 				{
 					ReadMain.p2.SetActive(false);
                     SetPage(tech1, currentPage + 2);
@@ -467,7 +450,7 @@
 			}
 			if (aEvent == "nearFirstFrame") // first mid point
             {
-				if (currentTurn == "next")
+                if (currentTurn == "next")
 				{
 					ReadMain.p2.SetActive(true);
 				}
@@ -502,7 +485,7 @@
                     SetPage(page2, currentPage - 1);
                     currentPage -= 2;
 				}
-				Settings.options.currentPage = currentPage;
+				Settings.options.currentPageSettings = currentPage;
 				Settings.options.Save();
 			}
         }

@@ -1,44 +1,42 @@
-﻿namespace PastimeReading
+﻿//using UnityExplorer;
+using System.Collections;
+using Il2Cpp;
+using Il2CppNodeCanvas.BehaviourTrees;
+using static PastimeReading.PageManager;
+
+namespace PastimeReading
 {
 	public class ReadMain : MelonMod
 	{
         // Main assets
         public static AssetBundle loadBundle;
-        public static GameObject handsAsset;
-        public static GameObject hands = null;
-        public static Animator handsAnim;
-
-        // Getting vanilla hands texture
-        public static GameObject vanillaHandsF = null;
-        public static GameObject vanillaHandsM = null;
-        public static GameObject handsFMesh;
-        public static GameObject handsMMesh;
-        private static bool loadVanillaHands = false;
 
         // Pages and text
-        public static GameObject pCamAsset; //main page camera (cameras needed to transfer text to texture)
-        public static GameObject hCamAsset; //turnpage camera
-        public static GameObject cCamAsset; //title camera
-        public static GameObject pCam = null;
-        public static GameObject hCam = null;
-        public static GameObject cCam = null;
+        public static GameObject? pCamAsset; //main page camera (cameras needed to transfer text to texture)
+        public static GameObject? hCamAsset; //turnpage camera
+        public static GameObject? cCamAsset; //title camera
+        public static GameObject? pCam = null;
+        public static GameObject? hCam = null;
+        public static GameObject? cCam = null;
+                                
+        public static Light? magicLight = null;
+                                
+        public static GameObject? turnpage;
+        public static GameObject? p1; //main page left (object that holds text)
+        public static GameObject? p2; //main page right
+        public static GameObject? h1; //turnpage right side
+        public static GameObject? h2; //turnpage left side
 
-        public static GameObject turnpage;
-        public static GameObject p1; //main page left (object that holds text)
-        public static GameObject p2; //main page right
-        public static GameObject h1; //turnpage right side
-        public static GameObject h2; //turnpage left side
-
-        public static TMP_Text titleText; //text fields
-        public static TMP_Text authorText;
-        public static TMP_Text p1Text;
-        public static TMP_Text p2Text;
-        public static TMP_Text h1Text;
-        public static TMP_Text h2Text;
-        public static TMP_Text p1PageText; //page numbers
-        public static TMP_Text p2PageText;
-        public static TMP_Text h1PageText;
-        public static TMP_Text h2PageText;
+        public static TMP_Text? titleText; //text fields
+        public static TMP_Text? authorText;
+        public static TMP_Text? p1Text;
+        public static TMP_Text? p2Text;
+        public static TMP_Text? h1Text;
+        public static TMP_Text? h2Text;
+        public static TMP_Text? p1PageText; //page numbers
+        public static TMP_Text? p2PageText;
+        public static TMP_Text? h1PageText;
+        public static TMP_Text? h2PageText;
 
         // Misc parameters
         public static GameObject weaponCamera; //vanilla camera
@@ -46,10 +44,10 @@
         public static string modsPath;
 
         public static bool usingBook = false;
-        public static bool bookIsOpened = false;
-        private static bool bookClosing = false;
-        private static string currentState = "pocket";
-        private static string currentCharacter;
+        //public static bool bookIsOpened = false;
+        //private static bool bookClosing = false;
+        public static BookState currentState = BookState.Unused;
+        //private static string currentCharacter;
 
         private static float slowdownLerp;
         private static bool interrupted;
@@ -60,149 +58,480 @@
 
         public static bool gameStarted;
 
-        public static readonly float iteractionAllowanceAngle = 27f;
+        public static bool shouldCloseBook;
+
+        public static float weaponCameraFOV = 30f;//34.834f;
 
 
+        public static bool CR_ManageBook_isRunning;
+        public static bool CR_WaitForUnequipAndUseBook_isRunning;
+
+        //public static bool activateAnimator = false;
+
+        public static readonly string mainAssetName = "vanillaRigWithBook";
+
+
+
+        public static float DEBUG_tiltRX;
+        public static float DEBUG_tiltPY;
+        public static float DEBUG_tiltPZ;
+        public static float DEBUG_currentPitch;
+        public static bool DEBUG_toggleTilt;
+
+
+
+
+        /*
+        public float FloatSlider(Rect screenRect, string label, float min, float max, int mult, float val)
+        {
+            float n = min / mult;
+            Rect labelRect = screenRect;
+            labelRect.width = 100;
+            screenRect.x += labelRect.width;
+            GUI.Box(labelRect, label);
+            return GUI.HorizontalSlider(screenRect, val / mult, min, max) * mult;
+        }
+        public override void OnGUI()
+        {
+            
+            GUI.Box(new Rect(10, 10, 150, 200), "Current pitch\n" + DEBUG_currentPitch 
+                + "\n\ntilt rX\n" + DEBUG_tiltRX + "\n\ntilt pY\n" + DEBUG_tiltPY + "\n\ntilt pZ\n" + DEBUG_tiltPZ);
+
+            GUI.Box(new Rect(300, 10, 150, 200), "CR_ControlTilt_isRunning\n" + ReadAnimation.CR_ControlTilt_isRunning
+    + "\n\nCR_ManageBook_isRunning\n" + ReadMain.CR_ManageBook_isRunning + "\n\nCameraPositioning\n" + GameManager.GetPlayerAnimationComponent().m_CameraBasedHandPositioningMode
+    + "\n\nFOV\n" + GameManager.GetVpFPSCamera().m_WeaponCamera.GetComponent<Camera>().fieldOfView);
+
+            if (GUI.Button(new Rect(160, 30, 80, 20), "Reset values"))
+            {
+                ReadAnimation.oldTiltThreshold = 40f;
+                ReadAnimation.tiltPositionYMax = 0.07f;
+                ReadAnimation.tiltPositionYMid = 0.07f;
+                ReadAnimation.tiltPositionYMin = 0.03f; // -0.025f
+                ReadAnimation.tiltPositionZMax = 0.57f;
+                ReadAnimation.tiltPositionZMid = 0.6f;
+                ReadAnimation.tiltPositionZMin = 0.07f; // 0
+                ReadAnimation.tiltRotationXMax = 342;
+                ReadAnimation.tiltRotationXMid = 342f;
+                ReadAnimation.tiltRotationXMin = 360f;
+             }
+
+            ReadAnimation.tiltPositionYMax = FloatSlider(new Rect(10, 220, 150, 20), "pY90 | " + ReadAnimation.tiltPositionYMax, -0.1f, 0.1f, 1, ReadAnimation.tiltPositionYMax);
+            ReadAnimation.tiltPositionYMid = FloatSlider(new Rect(10, 240, 150, 20), "pYt | " + ReadAnimation.tiltPositionYMid, -0.1f, 0.1f, 1, ReadAnimation.tiltPositionYMid);
+            ReadAnimation.tiltPositionYMin = FloatSlider(new Rect(10, 260, 150, 20), "pY0 | " + ReadAnimation.tiltPositionYMin, -0.1f, 0.1f, 1, ReadAnimation.tiltPositionYMin);
+
+            ReadAnimation.tiltPositionZMax = FloatSlider(new Rect(10, 290, 150, 20), "pZ90 | " + ReadAnimation.tiltPositionZMax, 0f, 1f, 1, ReadAnimation.tiltPositionZMax);
+            ReadAnimation.tiltPositionZMid = FloatSlider(new Rect(10, 310, 150, 20), "pZt | " + ReadAnimation.tiltPositionZMid, 0f, 1f, 1, ReadAnimation.tiltPositionZMid);
+            ReadAnimation.tiltPositionZMin = FloatSlider(new Rect(10, 330, 150, 20), "pZ0 | " + ReadAnimation.tiltPositionZMin, 0f, 1f, 1, ReadAnimation.tiltPositionZMin);
+
+            ReadAnimation.tiltRotationXMax = Mathf.RoundToInt(FloatSlider(new Rect(10, 360, 150, 20), "rZ90 | " + ReadAnimation.tiltRotationXMax, 0.3f, 0.5f, 1000, ReadAnimation.tiltRotationXMax));
+            ReadAnimation.tiltRotationXMid = Mathf.RoundToInt(FloatSlider(new Rect(10, 380, 150, 20), "rZt | " + ReadAnimation.tiltRotationXMid, 0.3f, 0.5f, 1000, ReadAnimation.tiltRotationXMid));
+            ReadAnimation.tiltRotationXMin = Mathf.RoundToInt(FloatSlider(new Rect(10, 400, 150, 20), "rZ0 | " + ReadAnimation.tiltRotationXMin, 0.3f, 0.5f, 1000, ReadAnimation.tiltRotationXMin));
+
+            ReadAnimation.oldTiltThreshold = Mathf.RoundToInt(FloatSlider(new Rect(10, 430, 150, 20), "Thr | " + ReadAnimation.oldTiltThreshold, 0f, 0.85f, 100, ReadAnimation.oldTiltThreshold));
+
+            weaponCameraFOV = FloatSlider(new Rect(10, 460, 150, 20), "FOV | " + weaponCameraFOV, 15f, 60f, 1, weaponCameraFOV);
+            
+
+           
+            if (GUI.Button(new Rect(160, 10, 80, 20), "Tilt Aiming"))
+            {
+                GameManager.GetPlayerAnimationComponent().m_CameraBasedHandPositioningMode = PlayerAnimation.CameraBasedHandPositioningMode.Aiming;
+            }
+            
+            if (GUI.Button(new Rect(160, 30, 80, 20), "Tilt None"))
+            {
+                GameManager.GetPlayerAnimationComponent().m_CameraBasedHandPositioningMode = PlayerAnimation.CameraBasedHandPositioningMode.None;
+            }
+
+            if (GUI.Button(new Rect(160, 50, 80, 20), "Tilt Timeline"))
+            {
+                GameManager.GetPlayerAnimationComponent().m_CameraBasedHandPositioningMode = PlayerAnimation.CameraBasedHandPositioningMode.Timeline;
+            }
+            if (GUI.Button(new Rect(160, 70, 80, 20), "Tilt Standard"))
+            {
+                GameManager.GetPlayerAnimationComponent().m_CameraBasedHandPositioningMode = PlayerAnimation.CameraBasedHandPositioningMode.Standard;
+            }
+            if (GUI.Button(new Rect(160, 90, 80, 20), "Tilt Frozem"))
+            {
+                GameManager.GetPlayerAnimationComponent().m_CameraBasedHandPositioningMode = PlayerAnimation.CameraBasedHandPositioningMode.Frozen;
+
+                    GameManager.GetPlayerAnimationComponent().m_FrozenPosition = GameManager.GetPlayerAnimationComponent().transform.position;
+                    GameManager.GetPlayerAnimationComponent().m_FrozenRotation = GameManager.GetPlayerAnimationComponent().transform.rotation;
+
+            }
+            
+        }
+
+        */
         public override void OnApplicationStart()
 		{
             // Load main asset
             loadBundle = AssetBundle.LoadFromFile("Mods/pastimeReading/pastimeReadingAssets.ass");
 			if (loadBundle == null)
 			{
-				MelonLogger.Msg(System.ConsoleColor.Yellow, "Failed to load AssetBundle");
+				Utility.Log(CC.Red, "Failed to load Mods/pastimeReading/pastimeReadingAssets.ass");
 				return;
 			}
 
             // Get Mods folder path
-            modsPath = Path.GetFullPath(typeof(MelonMod).Assembly.Location + "\\..\\..\\..\\Mods");
+            modsPath = Path.GetFullPath(typeof(MelonMod).Assembly.Location + "/../../../Mods/");
 
             // Load settings
             Settings.OnLoad();
-		}
 
-		public override void OnSceneWasInitialized(int level, string name)
-		{
-            if (Utility.IsScenePlayable() && hands == null)
+            // Check if soft dependencies present
+            if (Utility.IsAssemblyPresent(Utility.audioManagerAssemblyName))
             {
-                if (!SoundManager.initDone)
-                {
-                    SoundManager.InitSounds();
-                    Utility.Log(CC.Gray, "OnSceneWasInitialized - Sounds done");
-                }
-                ReadInstance.ReadInstanceLoad();
-                Utility.Log(CC.Gray, "OnSceneWasInitialized - Instance done");
+                SoundManager.audioEnabled = true;
+            }
 
-                PageManager.InitPages("font");
-                Utility.Log(CC.Gray, "OnSceneWasInitialized - Font done");
-                PageManager.InitPages("rtl");
-                Utility.Log(CC.Gray, "OnSceneWasInitialized - RTL done");
+            if (Utility.IsAssemblyPresent(Utility.unityExplorerAssemblyName))
+            {
+                Utility.unityExplorerPresent = true;
+            }
+            
+        }
 
+		public override void OnSceneWasLoaded(int level, string name)
+		{
+            if (Utility.IsScenePlayable() && AA.animatorHolder == null)
+            {
 
-                if (PageManager.bookContents == null || ReadSettings.settingsChanged == true)  // if text is not yet loaded or settings were changed in main menu
-                {
-                    PageManager.InitPages("read");
-                    Utility.Log(CC.Gray, "OnSceneWasInitialized - Read done");
-                    PageManager.InitPages("split");
-                    Utility.Log(CC.Gray, "OnSceneWasInitialized - Split done");
-                    PageManager.InitPages("page");
-                    Utility.Log(CC.Gray, "OnSceneWasInitialized - Page done");
-                    ReadSettings.settingsChanged = false;
-                    Settings.options.reloadBook = false;
-                }
+            }
 
-                PageManager.InitPages("setup");
-                Utility.Log(CC.Gray, "OnSceneWasInitialized - Setup done");
-
-                // Allow search for vanilla textures since game is now loaded
-                loadVanillaHands = true;
-                Utility.Log(CC.Gray, "OnSceneWasInitialized - Done");
-
-                gameStarted = true;
+            if (Utility.IsMainMenu(name))
+            {
+                //Stop();
+                AA.DestroyOnMainMenu();
             }
         }
+
+
 
         public override void OnSceneWasUnloaded(int level, string name) // reset the book on scene unload
         {
-            currentCharacter = null;
-            usingBook = false;
-            bookIsOpened = false;
-            currentState = "pocket";
-            bookClosing = false;
-            timescaleReset = true;
+            Stop();
+        }
+
+        private static void Stop()
+        {
+            if (usingBook)
+            {
+                currentState = BookState.Unused;
+                usingBook = false;
+                shouldCloseBook = false;
+                AA.Done();
+                AA.ActivateTool(AA.ToolPoint.Torso, false);
+                interrupted = false;
+                
+            }
+        }
+
+
+        public static bool IsBookClosing() => AA.currentAnimator.IsInState(new string[] { "close_book", "remove_book", "remove_book_from_opened" });
+
+        public static IEnumerator ManageBook()
+        {
+            CR_ManageBook_isRunning = true;
+
+            while (usingBook)
+            {
+                weaponCamera.GetComponent<Camera>().fieldOfView = weaponCameraFOV;
+
+                // change page content
+                if (currentTurn == "next")
+                {
+                    AnimatorStateSifter("next_page", 0.6f, 0.75f);
+                }
+                if (currentTurn == "prev")
+                {
+                    AnimatorStateSifter("prev_page", 0.35f, 0.65f);
+                }
+
+                
+                // disgusting sound management
+                /*
+                if (SoundManager.audioEnabled)
+                {
+                    SoundManager.AnimatorStateDJ("book_open_idle_4", "scratch", 3);
+                    SoundManager.AnimatorStateDJ("open_book", "open_book", 1);
+                    SoundManager.AnimatorStateDJ("close_book", "close_book", 1);
+                    SoundManager.AnimatorStateDJ("bring_book", "bring_book", 1);
+                    SoundManager.AnimatorStateDJ("next_page", "next_page", 3);
+                    SoundManager.AnimatorStateDJ("prev_page", "prev_page", 3);
+                    
+                }
+                */
+
+                // destroyed
+                bool destroyFlag = AA.currentAnimator == null ||
+                !AA.currentAnimator.isActiveAndEnabled;
+
+                if (destroyFlag)
+                {
+                    Stop();
+                    AA.DestroyOnMainMenu();
+                    lockInteraction = false;
+                    CR_ManageBook_isRunning = false;
+                    Utility.Log(CC.Cyan, "destroy");
+                    yield break;
+                }
+
+                // interrupt 
+                bool interruptFlag = InputManager.HasInteractedThisFrame() || // interaction
+                    GameManager.GetPlayerStruggleComponent().InStruggle() || // struggle
+                    GameManager.GetPlayerManagerComponent().PlayerIsSprinting() || // sprinting
+                    GameManager.GetPlayerManagerComponent().m_SceneTransitionStarted || // walking into loading screen
+                    AA.currentAnimator.IsAccessed() == true || // other mod animation starts
+                    shouldCloseBook;
+
+                if (interruptFlag && currentState != BookState.Unused)
+                {
+                    Holster(false, true);
+                    Utility.Log(CC.Cyan, "interrupt");
+                }
+
+                
+                // Timescale
+                if (currentState == BookState.Opened)
+                {
+                    if (Settings.options.timeScale != 1f && Time.timeScale != Settings.options.timeScale)
+                    {
+                        if (Mathf.Approximately(1f, Time.timeScale))
+                        {
+                            slowdownLerp = 0f;
+                        }
+
+                        Time.timeScale = GameManager.m_GlobalTimeScale = Mathf.Lerp(1f, Settings.options.timeScale, slowdownLerp += Time.unscaledDeltaTime / 2f);
+
+                        if (AA.currentAnimator.updateMode != AnimatorUpdateMode.UnscaledTime)
+                        {
+                            AA.currentAnimator.updateMode = AnimatorUpdateMode.UnscaledTime;
+                            timescaleReset = false;
+                        }
+
+                        //Utility.Log(CC.Cyan, "AA.Activate");
+                        //MelonLogger.Msg("opened " + Time.timeScale);
+                    }
+                }
+                else
+                {
+                    if (timescaleReset) yield return null;
+
+                    if (!Mathf.Approximately(1f, Time.timeScale))
+                    {
+                        if (Time.timeScale == Settings.options.timeScale)
+                        {
+                            slowdownLerp = 0f;
+                        }
+
+                        float coeff = 2f;
+
+                        if (interrupted) // go faster if interrupted
+                        {
+                            coeff = 0.3f;
+                        }
+
+                        Time.timeScale = GameManager.m_GlobalTimeScale = Mathf.Lerp(Settings.options.timeScale, 1f, slowdownLerp += Time.unscaledDeltaTime / coeff);
+
+                        //MelonLogger.Msg("closed " + Time.timeScale);
+
+                    }
+                    else if (AA.currentAnimator.updateMode != AnimatorUpdateMode.Normal) // reset animator to normal state when timescale = 1
+                    {
+                        AA.currentAnimator.updateMode = AnimatorUpdateMode.Normal;
+                        timescaleReset = true;
+                    }
+                }
+
+                
+
+
+
+                // stop book after animation finished
+                //StopOnBookClose();
+
+                if (IsBookClosing())
+                {
+                    while (IsBookClosing() && AA.currentAnimator.isActiveAndEnabled)
+                    {
+                        yield return new WaitForEndOfFrame();
+                    }
+
+                    Stop();
+                    continue;
+                }
+
+
+
+                yield return new WaitForEndOfFrame();
+            }
+
+
+            lockInteraction = false;
+
+            CR_ManageBook_isRunning = false; 
+        }
+
+        public static IEnumerator WaitForUnequipAndUseBook(bool fast)
+        {
+            CR_WaitForUnequipAndUseBook_isRunning = true;
+
+            GameManager.GetPlayerManagerComponent().UnequipItemInHands();
+
+            while (!GameManager.GetPlayerManagerComponent().IsReadyToEquip())
+            {
+                yield return new WaitForEndOfFrame();
+            }
+            MelonCoroutines.Start(AA.Activate());
+            while (AA.CR_Activate_isRunning)
+            {
+                yield return new WaitForEndOfFrame();
+            }
+            if (AA.activationPrevented)
+            {
+                CR_WaitForUnequipAndUseBook_isRunning = false;
+                yield break;
+            }
+
+            AA.ActivateTool(AA.ToolPoint.Torso, true);
+            usingBook = true;
+            MelonCoroutines.Start(ManageBook());
+            MelonCoroutines.Start(ReadAnimation.ControlTilt());
+            MelonCoroutines.Start(ReadAnimation.IdleManager());
+            
+
+
+
+
+
+            if (fast)
+            {
+                AA.SendTrigger(true, "skip_title_open");
+                currentState = BookState.Opened;
+            }
+            else
+            {
+                AA.SendTrigger(true, "bring_book");
+                currentState = BookState.Cover;
+            }
+
+            CR_WaitForUnequipAndUseBook_isRunning = false;
         }
 
 
 
+        public static void TakeOutBook(bool isUnused, bool fast = false)
+        {
 
-        private static void StopOnBookClose()
-		{
-			if (handsAnim.GetCurrentAnimatorStateInfo(0).IsName("close_book") || handsAnim.GetCurrentAnimatorStateInfo(0).IsName("remove_book") || handsAnim.GetCurrentAnimatorStateInfo(0).IsName("remove_book_from_opened"))
-			{
-                bookIsOpened = false;
-                bookClosing = true;
-				return;
-			}
-			if (bookClosing) //fire when closing animation ended
+            if (isUnused)
             {
-				usingBook = false;
-				bookClosing = false;
-
+                if (!AA.CR_Activate_isRunning && !CR_WaitForUnequipAndUseBook_isRunning && !usingBook)
+                {
+                    if (fast) MelonCoroutines.Start(WaitForUnequipAndUseBook(true));
+                    else MelonCoroutines.Start(WaitForUnequipAndUseBook(false));
+                }
             }
-		}
+
+            if (!isUnused)
+            {
+                AA.SendTrigger(true, "open_book");
+                currentState = BookState.Opened;
+                //bookIsOpened = true;
+                
+                Utility.Log(CC.Cyan, "current state title");
+            }
+        }
+
+
+        public static void TurnPage(bool next)
+        {
+            if (next)
+            {
+                currentTurn = "next";
+                AA.SendTrigger(true, "next_page");
+            }
+            else
+            {
+                currentTurn = "prev";
+                AA.SendTrigger(true, "prev_page");
+            }
+        }
+
+        public static void Holster(bool isOpened, bool interrupt = false)
+        {
+            if (isOpened)
+            {
+                AA.SendTrigger(true, "close_book");
+            }
+
+            if (!isOpened || interrupt)
+            {
+                AA.SendTrigger(true, "remove_book");
+                if (interrupt) interrupted = true;
+            }
+        }
+
+        /*
+        public static void DebugUEInspect()
+        {
+            UnityExplorer.InspectorManager.Inspect(AA.objectToAppendTo.transform.GetParent().gameObject);
+            UnityExplorer.InspectorManager.Inspect(AA.cameraPositioning);
+            UnityExplorer.InspectorManager.Inspect(AA.toolTorso);
+        }
+        */
+
+
 
 		public override void OnUpdate()
 		{
-            // applying vanilla texture to imported hands
-            if (loadVanillaHands)
-			{
-                if (vanillaHandsF == null || vanillaHandsM == null)
-				{
-					GameObject meshes = GameObject.Find("CHARACTER_FPSPlayer/NEW_FPHand_Rig/GAME_DATA/Meshes");
-					vanillaHandsF = meshes.transform.FindChild("Astrid_Arms_NoRing").gameObject;
-					vanillaHandsM = meshes.transform.FindChild("Will_Hands").gameObject;
-				}
-				else
-				{
-                    //handsFMesh.GetComponent<SkinnedMeshRenderer>().material = vanillaHandsF.GetComponent<SkinnedMeshRenderer>().sharedMaterial;
-                    //handsFMesh.GetComponent<SkinnedMeshRenderer>().material = vanillaHandsF.GetComponent<SkinnedMeshRenderer>().sharedMaterial;
-                    handsFMesh.GetComponent<SkinnedMeshRenderer>().material.shader = ReadInstance.vanillaSkinShader;
-                    handsMMesh.GetComponent<SkinnedMeshRenderer>().material.shader = ReadInstance.vanillaSkinShader;
-
-
-                    handsFMesh.GetComponent<SkinnedMeshRenderer>().material.mainTexture = vanillaHandsF.GetComponent<SkinnedMeshRenderer>().sharedMaterial.mainTexture;
-                    handsMMesh.GetComponent<SkinnedMeshRenderer>().material.mainTexture = vanillaHandsM.GetComponent<SkinnedMeshRenderer>().sharedMaterial.mainTexture;
-
-                    loadVanillaHands = false;
-				}
-			}
-
             if (!gameStarted) return;
 
-            // defining flags to hide book when needed
-            bool keyDown = InputManager.GetKeyDown(InputManager.m_CurrentContext, Settings.options.openKeyCode);
-            bool flagItem = GameManager.GetPlayerManagerComponent().m_ItemInHands != null;
-            bool flagGeneral = string.IsNullOrEmpty(GameManager.m_ActiveScene) || GameManager.GetPlayerManagerComponent() == null || GameManager.GetPlayerManagerComponent().IsInPlacementMode();
+            // DEBUG
 
-            if (keyDown && !flagGeneral && !InterfaceManager.IsOverlayActiveCached() && !bookClosing)
-			{
-                //GameManager.GetVpFPSCamera().UnWieldCurrentWeapon();
 
-                if (currentState == "title")
-				{
-                    handsAnim.SetTrigger("open_book");
-					currentState = "open";
-                    bookIsOpened = true;
-                    interrupted = false;
+            if (Settings.options.debugLog)
+            {
+                /*
+                if (Utility.unityExplorerPresent && InputManager.GetKeyDown(InputManager.m_CurrentContext, KeyCode.J))
+                {
+                    DebugUEInspect();
+                }
+                */
+                
+                if (InputManager.GetKeyDown(InputManager.m_CurrentContext, KeyCode.K))
+                {
+                    Utility.Log(CC.DarkGray, "Coroutine state:");
+                    Utility.Log(CC.Gray, "ManageBook " + CR_ManageBook_isRunning);
+                    Utility.Log(CC.Gray, "WaitForUnequipAndUseBook " + CR_WaitForUnequipAndUseBook_isRunning);
+                    Utility.Log(CC.Gray, "Activate " + AA.CR_Activate_isRunning);
+                    Utility.Log(CC.Gray, "ControlTilt " + ReadAnimation.CR_ControlTilt_isRunning);
+                    Utility.Log(CC.Gray, "IdleManager " + ReadAnimation.CR_IdleManager_isRunning);
 
                 }
-				if (currentState == "pocket")
-				{
-                    usingBook = true;
-					handsAnim.SetTrigger("bring_book");
-					currentState = "title";
+            }
 
-                    // fixing FOV
-                    weaponCamera.GetComponent<Camera>().fieldOfView = 37.5f;
+            // DEBUG
+
+
+            bool keyOpen = InputManager.GetKeyDown(InputManager.m_CurrentContext, Settings.options.openKeyCode);
+            bool keyHolster = InputManager.GetHolsterPressed(InputManager.m_CurrentContext);
+            bool keyNext = InputManager.GetRotateClockwiseHeld(InputManager.m_CurrentContext);
+            bool keyPrev = InputManager.GetRotateCounterClockwiseHeld(InputManager.m_CurrentContext);
+
+            bool interfaceOpen = Utility.IsAnyOverlayActive();
+            bool flagGeneral = string.IsNullOrEmpty(GameManager.m_ActiveScene) || GameManager.GetPlayerManagerComponent() == null || GameManager.GetPlayerManagerComponent().IsInPlacementMode();
+
+            if (keyOpen && !flagGeneral && !interfaceOpen)
+			{
+
+                if (Settings.options.skipTitle)
+                {
+                    TakeOutBook(true, true);
+                }
+                else
+                {
+                    TakeOutBook(currentState == BookState.Unused);
                 }
 
             }
@@ -210,188 +539,37 @@
 
             if (usingBook)
             {
-                // switch hands according to current character
-                if (PlayerManager.m_VoicePersona == VoicePersona.Female && currentCharacter != "Astrid")
+                // HOLSTER
+                if (keyHolster && !interfaceOpen)
                 {
-                    handsMMesh.SetActive(false);
-                    handsFMesh.SetActive(true);
-                    currentCharacter = "Astrid";
-                }
-                else if (PlayerManager.m_VoicePersona == VoicePersona.Male && currentCharacter != "Will")
-                {
-                    handsFMesh.SetActive(false);
-                    handsMMesh.SetActive(true);
-                    currentCharacter = "Will";
+                    if (currentState == BookState.Opened) Holster(true);
+
+                    if (currentState == BookState.Cover) Holster(false);
+
                 }
 
-                // tilt book with camera
-                float x = weaponCamera.transform.rotation.eulerAngles.x;
-                if (x > 90f) // 90 is looking straight down, 0 is straight ahead
+                // NEXT page
+                if (keyNext && !interfaceOpen)
                 {
-                    x = 0f;
+                    bool flag = currentState != BookState.Opened ||
+                        currentPage + 1 >= splitPages.Length ||
+                        currentTurn != null;
+
+                    if (flag) return;
+
+                    TurnPage(true);
                 }
 
-                if (x < iteractionAllowanceAngle) lockInteraction = false;
-                else if (bookIsOpened) lockInteraction = true;
-
-
-                float y = (10f / Mathf.Pow(1f + x / 55f, 1.7f) - 23f) / 100f;
-
-                if (Settings.options.bookTilt == 0)
+                // PREVIOUS page
+                if (keyPrev && !interfaceOpen)
                 {
-                    x = 50f / Mathf.Pow(1f + (x - 8f) / 50f, 1.2f) - 50f; // better
-                }
-                else
-                {
-                    x = 40f / Mathf.Pow(1f + x / 45f, 2f) - 40f; // classic
-                }
+                    bool flag = currentState != BookState.Opened ||
+                        currentPage - 1 < 1 ||
+                        currentTurn != null;
 
-                hands.transform.localRotation = Quaternion.Euler(x, 0f, 0f);
-                hands.transform.localPosition = new Vector3(0f, y, 0.05f);
+                    if (flag) return;
 
-                // change page content
-                if (PageManager.currentTurn == "next")
-                {
-                    PageManager.AnimatorStateSifter("next_page", 0.6f, 0.75f);
-                }
-                if (PageManager.currentTurn == "prev")
-                {
-                    PageManager.AnimatorStateSifter("prev_page", 0.35f, 0.65f);
-                }
-
-                // make idle animation a bit random
-                if (handsAnim.GetCurrentAnimatorStateInfo(0).IsName("book_open_idle") || handsAnim.GetCurrentAnimatorStateInfo(0).IsName("book_title_idle"))
-                {
-                    PageManager.IdleFluc();
-                }
-
-                // disgusting sound management
-                SoundManager.AnimatorStateDJ("book_open_idle_4", "playSound_scratch");
-                SoundManager.AnimatorStateDJ("open_book", "playSound_bookOpen");
-                SoundManager.AnimatorStateDJ("close_book", "playSound_bookClose");
-                SoundManager.AnimatorStateDJ("bring_book", "playSound_bookBring");
-                SoundManager.AnimatorStateDJ("next_page", "playSound_pageNext");
-                SoundManager.AnimatorStateDJ("prev_page", "playSound_pagePrev");
-
-                // disable this section when closing book
-                StopOnBookClose();
-
-                // smart listener for key presses
-                if (InputManager.GetRotateClockwiseHeld(InputManager.m_CurrentContext) && !flagItem && !flagGeneral)
-                {
-                    if (currentState != "open")
-                    {
-                        return;
-                    }
-                    if (PageManager.currentPage + 1 >= PageManager.splitPages.Length)
-                    {
-                        return;
-                    }
-                    if (PageManager.currentTurn != null)
-                    {
-                        return;
-                    }
-                    PageManager.currentTurn = "next";
-                    handsAnim.SetTrigger("next_page");
-                }
-                if (InputManager.GetRotateCounterClockwiseHeld(InputManager.m_CurrentContext) && !flagItem && !flagGeneral)
-                {
-                    if (currentState != "open")
-                    {
-                        return;
-                    }
-                    if (PageManager.currentPage - 1 < 1)
-                    {
-                        return;
-                    }
-                    if (PageManager.currentTurn != null)
-                    {
-                        return;
-                    }
-                    PageManager.currentTurn = "prev";
-                    handsAnim.SetTrigger("prev_page");
-                }
-
-                // interrupt if pulling up any other tool, interacting or in struggle
-                if ((GameManager.GetPlayerManagerComponent().m_ItemInHands != null || InputManager.HasInteractedThisFrame() || GameManager.GetPlayerStruggleComponent().InStruggle()) && currentState != "pocket") //  || ReadSettings.settingsChanged
-                {
-                    handsAnim.SetTrigger("remove_book");
-                    currentState = "pocket";
-                    interrupted = true;
-                }
-
-                if (InputManager.GetHolsterPressed(InputManager.m_CurrentContext) || flagItem || flagGeneral)
-                {
-                    if (InterfaceManager.IsOverlayActiveCached()) // ignore if menu is opened
-                    {
-                        return;
-                    }
-
-                    if (currentState == "title")
-                    {
-                        handsAnim.SetTrigger("remove_book");
-                        currentState = "pocket";
-
-                    }
-                    if (currentState == "open")
-                    {
-                        handsAnim.SetTrigger("close_book");
-                        currentState = "pocket";
-                    }
-                }
-            }
-            else // if not using book
-            {
-                lockInteraction = false;
-            }
-
-            if (bookIsOpened)
-            {
-                if (Settings.options.timeScale != 1f && Time.timeScale != Settings.options.timeScale) 
-                {
-                    if (Mathf.Approximately(1f, Time.timeScale))
-                    {
-                        slowdownLerp = 0f;
-                    }
-
-                    Time.timeScale = GameManager.m_GlobalTimeScale = Mathf.Lerp(1f, Settings.options.timeScale, slowdownLerp += Time.unscaledDeltaTime / 2f);
-
-                    if (handsAnim.updateMode != AnimatorUpdateMode.UnscaledTime)
-                    {
-                        handsAnim.updateMode = AnimatorUpdateMode.UnscaledTime;
-                        timescaleReset = false;
-                    }
-
-                    //MelonLogger.Msg("opened " + Time.timeScale);
-                }
-            }
-            else
-            {
-                if (timescaleReset) return;
-
-                if (!Mathf.Approximately(1f, Time.timeScale)) 
-                {
-                    if (Time.timeScale == Settings.options.timeScale)
-                    {
-                        slowdownLerp = 0f;
-                    }
-
-                    float coeff = 2f;
-
-                    if (interrupted) // go faster if interrupted
-                    {
-                        coeff = 0.3f;
-                    }
-
-                    Time.timeScale = GameManager.m_GlobalTimeScale = Mathf.Lerp(Settings.options.timeScale, 1f, slowdownLerp += Time.unscaledDeltaTime / coeff);
-
-                    MelonLogger.Msg("closed " + Time.timeScale); 
-
-                }
-                else if (handsAnim.updateMode != AnimatorUpdateMode.Normal) // reset animator to normal state when timescale = 1
-                {
-                    handsAnim.updateMode = AnimatorUpdateMode.Normal;
-                    timescaleReset = true;
+                    TurnPage(false);
                 }
             }
 		}
