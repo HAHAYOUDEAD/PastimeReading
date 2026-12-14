@@ -65,7 +65,7 @@
             propPointLeft = GameManager.GetPlayerAnimationComponent().m_LeftPropPoint;
             animatorPreset = animatorHolder.GetComponent<Animator>();
             vanillaAnimator = objectToAppendTo.transform.GetParent().GetComponent<Animator>();
-            cameraPositioning = objectToAppendTo.transform.GetParent().Find("AimingModes/Standard")?.GetComponent<CameraBasedJointPositioning>();
+            cameraPositioning = objectToAppendTo.transform.GetParent().Find("AimingModes/Aiming")?.GetComponent<CameraBasedJointPositioning>();
             if (cameraPositioning == null)
             {
                 return;

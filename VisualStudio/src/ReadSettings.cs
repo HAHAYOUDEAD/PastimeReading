@@ -91,6 +91,10 @@ namespace PastimeReading
         [Description("Enables slight sway while walking, adds to immersion but takes away from comfort\n\n Default: false")]
         public bool enableSway = false;
 
+        [Name("Take off gloves")]
+        [Description("Visually take off gloves while using the book. Gloves stay on in your inventory and keep you warm. \n\nDefault: false")]
+        public bool hideGloves = false;
+
         [Section("Reload")]
 
         [Name("Reload book from text file?")]
@@ -121,7 +125,6 @@ namespace PastimeReading
         {
             if (field.Name == nameof(bookTilt))
             {
-                ReadAnimation.tiltChangedMidReading = true;
                 base.OnConfirm();
             }
         }

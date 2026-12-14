@@ -158,5 +158,40 @@ namespace PastimeReading
     
 
 
+    [HarmonyPatch(typeof(CameraBasedJointPositioning), nameof(CameraBasedJointPositioning.UpdateJoint))]
+    public class CameraTilt
+    {
+        // remove last frame's tilt first, in case the game skips updating the joint this frame
+        private static void Prefix(CameraBasedJointPositioning __instance)
+        {
+            if (__instance != AA.cameraPositioning) return;
 
+            ReadAnimation.RemoveTilt();
+        }
+
+        private static void Postfix(CameraBasedJointPositioning __instance)
+        {
+            if (!ReadMain.usingBook || __instance != AA.cameraPositioning || !__instance.m_Enabled) return;
+
+            ReadAnimation.ApplyTilt(__instance.m_Joint.transform);
+        }
+    }
+
+
+    [HarmonyPatch(typeof(ClothingSpawner), nameof(ClothingSpawner.Update))]
+    public class HideGlovesWhileUsingBook
+    {
+        // force bare hands only for this update, then give the flag back to the game
+        private static void Prefix(ClothingSpawner __instance, out bool __state)
+        {
+            __state = __instance.m_ForceDefaultHands;
+
+            if (ReadMain.usingBook && Settings.options.hideGloves) __instance.m_ForceDefaultHands = true;
+        }
+
+        private static void Postfix(ClothingSpawner __instance, bool __state)
+        {
+            __instance.m_ForceDefaultHands = __state;
+        }
+    }
 }
