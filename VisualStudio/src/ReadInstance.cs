@@ -81,25 +81,25 @@
             switch (Settings.options.bookTexture)
             {
                 case 0:
-                    texPath = "Mods/pastimeReading/textures/simpleRed.png";
+                    texPath = ReadMain.modsPath + "/pastimeReading/textures/simpleRed.png";
                     break;
                 case 1:
-                    texPath = "Mods/pastimeReading/textures/simpleBlue.png";
+                    texPath = ReadMain.modsPath + "/pastimeReading/textures/simpleBlue.png";
                     break;
                 case 2:
-                    texPath = "Mods/pastimeReading/textures/simpleWhite.png";
+                    texPath = ReadMain.modsPath + "/pastimeReading/textures/simpleWhite.png";
                     break;
                 case 3:
-                    texPath = "Mods/pastimeReading/textures/simpleYellow.png";
+                    texPath = ReadMain.modsPath + "/pastimeReading/textures/simpleYellow.png";
                     break;
                 case 4:
-                    texPath = "Mods/pastimeReading/textures/detailGray.png";
+                    texPath = ReadMain.modsPath + "/pastimeReading/textures/detailGray.png";
                     break;
                 case 5:
-                    texPath = "Mods/pastimeReading/textures/detailYellow.png";
+                    texPath = ReadMain.modsPath + "/pastimeReading/textures/detailYellow.png";
                     break;
                 case 6:
-                    texPath = "Mods/pastimeReading/textures/detailBlack.png";
+                    texPath = ReadMain.modsPath + "/pastimeReading/textures/detailBlack.png";
                     break;
             }
             if (File.Exists(texPath))

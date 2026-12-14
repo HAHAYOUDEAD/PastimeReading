@@ -109,7 +109,7 @@
             if (stage == BookSetupStage.FileRead) // reads from file into variables
             {
                 // load book text
-                StreamReader streamReader = new StreamReader(ReadMain.modsPath + "pastimeReading/" + bookFileName);
+                StreamReader streamReader = new StreamReader(ReadMain.modsPath + "/pastimeReading/" + bookFileName);
                 while (!streamReader.EndOfStream)
                 {
                     for (int i = 0; i < 2; i++)

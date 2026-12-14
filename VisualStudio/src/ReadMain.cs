@@ -1,7 +1,7 @@
-﻿//using UnityExplorer;
-using System.Collections;
+﻿using System.Collections;
 using Il2Cpp;
 using Il2CppNodeCanvas.BehaviourTrees;
+using MelonLoader.Utils;
 using static PastimeReading.PageManager;
 
 namespace PastimeReading
@@ -71,110 +71,18 @@ namespace PastimeReading
         public static readonly string mainAssetName = "vanillaRigWithBook";
 
 
-
-        public static float DEBUG_tiltRX;
-        public static float DEBUG_tiltPY;
-        public static float DEBUG_tiltPZ;
-        public static float DEBUG_currentPitch;
-        public static bool DEBUG_toggleTilt;
-
-
-
-
-        /*
-        public float FloatSlider(Rect screenRect, string label, float min, float max, int mult, float val)
-        {
-            float n = min / mult;
-            Rect labelRect = screenRect;
-            labelRect.width = 100;
-            screenRect.x += labelRect.width;
-            GUI.Box(labelRect, label);
-            return GUI.HorizontalSlider(screenRect, val / mult, min, max) * mult;
-        }
-        public override void OnGUI()
-        {
-            
-            GUI.Box(new Rect(10, 10, 150, 200), "Current pitch\n" + DEBUG_currentPitch 
-                + "\n\ntilt rX\n" + DEBUG_tiltRX + "\n\ntilt pY\n" + DEBUG_tiltPY + "\n\ntilt pZ\n" + DEBUG_tiltPZ);
-
-            GUI.Box(new Rect(300, 10, 150, 200), "CR_ControlTilt_isRunning\n" + ReadAnimation.CR_ControlTilt_isRunning
-    + "\n\nCR_ManageBook_isRunning\n" + ReadMain.CR_ManageBook_isRunning + "\n\nCameraPositioning\n" + GameManager.GetPlayerAnimationComponent().m_CameraBasedHandPositioningMode
-    + "\n\nFOV\n" + GameManager.GetVpFPSCamera().m_WeaponCamera.GetComponent<Camera>().fieldOfView);
-
-            if (GUI.Button(new Rect(160, 30, 80, 20), "Reset values"))
-            {
-                ReadAnimation.oldTiltThreshold = 40f;
-                ReadAnimation.tiltPositionYMax = 0.07f;
-                ReadAnimation.tiltPositionYMid = 0.07f;
-                ReadAnimation.tiltPositionYMin = 0.03f; // -0.025f
-                ReadAnimation.tiltPositionZMax = 0.57f;
-                ReadAnimation.tiltPositionZMid = 0.6f;
-                ReadAnimation.tiltPositionZMin = 0.07f; // 0
-                ReadAnimation.tiltRotationXMax = 342;
-                ReadAnimation.tiltRotationXMid = 342f;
-                ReadAnimation.tiltRotationXMin = 360f;
-             }
-
-            ReadAnimation.tiltPositionYMax = FloatSlider(new Rect(10, 220, 150, 20), "pY90 | " + ReadAnimation.tiltPositionYMax, -0.1f, 0.1f, 1, ReadAnimation.tiltPositionYMax);
-            ReadAnimation.tiltPositionYMid = FloatSlider(new Rect(10, 240, 150, 20), "pYt | " + ReadAnimation.tiltPositionYMid, -0.1f, 0.1f, 1, ReadAnimation.tiltPositionYMid);
-            ReadAnimation.tiltPositionYMin = FloatSlider(new Rect(10, 260, 150, 20), "pY0 | " + ReadAnimation.tiltPositionYMin, -0.1f, 0.1f, 1, ReadAnimation.tiltPositionYMin);
-
-            ReadAnimation.tiltPositionZMax = FloatSlider(new Rect(10, 290, 150, 20), "pZ90 | " + ReadAnimation.tiltPositionZMax, 0f, 1f, 1, ReadAnimation.tiltPositionZMax);
-            ReadAnimation.tiltPositionZMid = FloatSlider(new Rect(10, 310, 150, 20), "pZt | " + ReadAnimation.tiltPositionZMid, 0f, 1f, 1, ReadAnimation.tiltPositionZMid);
-            ReadAnimation.tiltPositionZMin = FloatSlider(new Rect(10, 330, 150, 20), "pZ0 | " + ReadAnimation.tiltPositionZMin, 0f, 1f, 1, ReadAnimation.tiltPositionZMin);
-
-            ReadAnimation.tiltRotationXMax = Mathf.RoundToInt(FloatSlider(new Rect(10, 360, 150, 20), "rZ90 | " + ReadAnimation.tiltRotationXMax, 0.3f, 0.5f, 1000, ReadAnimation.tiltRotationXMax));
-            ReadAnimation.tiltRotationXMid = Mathf.RoundToInt(FloatSlider(new Rect(10, 380, 150, 20), "rZt | " + ReadAnimation.tiltRotationXMid, 0.3f, 0.5f, 1000, ReadAnimation.tiltRotationXMid));
-            ReadAnimation.tiltRotationXMin = Mathf.RoundToInt(FloatSlider(new Rect(10, 400, 150, 20), "rZ0 | " + ReadAnimation.tiltRotationXMin, 0.3f, 0.5f, 1000, ReadAnimation.tiltRotationXMin));
-
-            ReadAnimation.oldTiltThreshold = Mathf.RoundToInt(FloatSlider(new Rect(10, 430, 150, 20), "Thr | " + ReadAnimation.oldTiltThreshold, 0f, 0.85f, 100, ReadAnimation.oldTiltThreshold));
-
-            weaponCameraFOV = FloatSlider(new Rect(10, 460, 150, 20), "FOV | " + weaponCameraFOV, 15f, 60f, 1, weaponCameraFOV);
-            
-
-           
-            if (GUI.Button(new Rect(160, 10, 80, 20), "Tilt Aiming"))
-            {
-                GameManager.GetPlayerAnimationComponent().m_CameraBasedHandPositioningMode = PlayerAnimation.CameraBasedHandPositioningMode.Aiming;
-            }
-            
-            if (GUI.Button(new Rect(160, 30, 80, 20), "Tilt None"))
-            {
-                GameManager.GetPlayerAnimationComponent().m_CameraBasedHandPositioningMode = PlayerAnimation.CameraBasedHandPositioningMode.None;
-            }
-
-            if (GUI.Button(new Rect(160, 50, 80, 20), "Tilt Timeline"))
-            {
-                GameManager.GetPlayerAnimationComponent().m_CameraBasedHandPositioningMode = PlayerAnimation.CameraBasedHandPositioningMode.Timeline;
-            }
-            if (GUI.Button(new Rect(160, 70, 80, 20), "Tilt Standard"))
-            {
-                GameManager.GetPlayerAnimationComponent().m_CameraBasedHandPositioningMode = PlayerAnimation.CameraBasedHandPositioningMode.Standard;
-            }
-            if (GUI.Button(new Rect(160, 90, 80, 20), "Tilt Frozem"))
-            {
-                GameManager.GetPlayerAnimationComponent().m_CameraBasedHandPositioningMode = PlayerAnimation.CameraBasedHandPositioningMode.Frozen;
-
-                    GameManager.GetPlayerAnimationComponent().m_FrozenPosition = GameManager.GetPlayerAnimationComponent().transform.position;
-                    GameManager.GetPlayerAnimationComponent().m_FrozenRotation = GameManager.GetPlayerAnimationComponent().transform.rotation;
-
-            }
-            
-        }
-
-        */
         public override void OnInitializeMelon()
 		{
+            // Get Mods folder path
+            modsPath = MelonEnvironment.ModsDirectory;
+
             // Load main asset
-            loadBundle = AssetBundle.LoadFromFile("Mods/pastimeReading/pastimeReadingAssets.ass");
+            loadBundle = AssetBundle.LoadFromFile(modsPath + "/pastimeReading/pastimeReadingAssets.ass");
 			if (loadBundle == null)
 			{
-				Utility.Log(CC.Red, "Failed to load Mods/pastimeReading/pastimeReadingAssets.ass");
+				MelonLogger.Error("Failed to load " + modsPath + "/pastimeReading/pastimeReadingAssets.ass");
 				return;
 			}
-
-            // Get Mods folder path
-            modsPath = Path.GetFullPath(typeof(MelonMod).Assembly.Location + "/../../../Mods/");
 
             // Load settings
             Settings.OnLoad();
@@ -188,10 +96,6 @@ namespace PastimeReading
             }
             */
 
-            if (Utility.IsAssemblyPresent(Utility.unityExplorerAssemblyName))
-            {
-                Utility.unityExplorerPresent = true;
-            }
             
         }
 
@@ -475,16 +379,6 @@ namespace PastimeReading
             }
         }
 
-        /*
-        public static void DebugUEInspect()
-        {
-            UnityExplorer.InspectorManager.Inspect(AA.objectToAppendTo.transform.GetParent().gameObject);
-            UnityExplorer.InspectorManager.Inspect(AA.cameraPositioning);
-            UnityExplorer.InspectorManager.Inspect(AA.toolTorso);
-        }
-        */
-
-
 
 		public override void OnUpdate()
 		{
@@ -495,13 +389,6 @@ namespace PastimeReading
 
             if (Settings.options.debugLog)
             {
-                /*
-                if (Utility.unityExplorerPresent && InputManager.GetKeyDown(InputManager.m_CurrentContext, KeyCode.J))
-                {
-                    DebugUEInspect();
-                }
-                */
-                
                 if (InputManager.GetKeyDown(InputManager.m_CurrentContext, KeyCode.K))
                 {
                     Utility.Log(CC.DarkGray, "Coroutine state:");

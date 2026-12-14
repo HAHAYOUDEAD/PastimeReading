@@ -1,12 +1,20 @@
-﻿
+﻿global using Il2Cpp;
+global using Il2CppTMPro;
+global using MelonLoader;
+global using System.Collections;
+global using UnityEngine;
+global using static PastimeReading.Utility;
+global using CC = System.ConsoleColor;
+
 namespace PastimeReading
 {
     public class Utility
     {
-        public const string unityExplorerAssemblyName = "UnityExplorer.ML.IL2CPP.net6preview.interop";
-        public const string audioManagerAssemblyName = "AudioManager";
+        public const string modVersion = "2.0.0";
+        public const string modName = "PastimeReading";
+        public const string modAuthor = "Waltz";
 
-        public static bool unityExplorerPresent = false;
+        public const string audioManagerAssemblyName = "AudioManager";
 
         public static bool IsScenePlayable()
         {
@@ -30,9 +38,7 @@ namespace PastimeReading
             }
         }
 
-        public static bool IsAssemblyPresent(string assemblyName) => File.Exists(ReadMain.modsPath + assemblyName + ".dll");
-
-        //public static bool IsUnityExplorerOverlayVisible() => UnityExplorer.UI.UIManager.ShowMenu;
+        public static bool IsAssemblyPresent(string assemblyName) => File.Exists(ReadMain.modsPath + "/" + assemblyName + ".dll");
 
         public static bool IsAnyOverlayActive()
         {
@@ -40,14 +46,6 @@ namespace PastimeReading
             if (InterfaceManager.IsOverlayActiveCached()) return true;
 
             if (uConsole.m_On) return true;
-
-            /*
-            if (unityExplorerPresent)
-            {
-                if (IsUnityExplorerOverlayVisible()) return true;
-            }
-            */
-            
 
             return false;
         }

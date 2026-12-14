@@ -117,7 +117,6 @@ namespace PastimeReading
                 if (x > 0f || x > pitchLimit) x = 0f;
                 x = Mathf.Abs(x);
 
-                ReadMain.DEBUG_currentPitch = x;
 
                 switch (Settings.options.bookTilt)
                 {
@@ -166,7 +165,6 @@ namespace PastimeReading
                         {
                             float t = Mathf.InverseLerp(pitchLimit, rT, x);
                             rX = Mathf.SmoothStep(tiltRotationXMax, tiltRotationXMid, t);
-                            //rX = ReadMain.DEBUG_tiltCorrection_rotX90;
                         }
                         else
                         {
@@ -194,11 +192,6 @@ namespace PastimeReading
                             pZ = Mathf.SmoothStep(tiltPositionZMid, tiltPositionZMin, t);
                         }
 
-
-                        ReadMain.DEBUG_tiltPY = pY;
-                        ReadMain.DEBUG_tiltRX = rX;
-                        ReadMain.DEBUG_tiltPZ = pZ;
-                        
 
                         AA.objectToAppendTo.transform.localRotation = Quaternion.Euler(rX, 0f, 0f);
                         AA.objectToAppendTo.transform.localPosition = new Vector3(0f, pY, pZ);

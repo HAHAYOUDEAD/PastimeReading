@@ -55,17 +55,6 @@
         <!--<Reference Include="AudioManager" />-->
     </ItemGroup>
 
-    <ItemGroup>
-      <Using Include="Il2Cpp" />
-      <Using Include="Il2CppTMPro" />
-      <Using Include="MelonLoader" />
-      <Using Include="System.Collections" />
-      <Using Include="System.ConsoleColor">
-        <Alias>CC</Alias>
-      </Using>
-      <Using Include="UnityEngine" />
-    </ItemGroup>
-
     <Target Name="PostBuild" AfterTargets="PostBuildEvent">
       <Exec Command="xcopy /y /d  &quot;$(TargetPath)&quot; &quot;$(TheLongDarkPath)\Mods&quot;" />
     </Target>
