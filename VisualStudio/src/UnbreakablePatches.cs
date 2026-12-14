@@ -138,7 +138,7 @@ namespace PastimeReading
 
         private static void Postfix(BaseAi __instance)
         {
-            if (ReadMain.currentState == BookState.Opened)
+            if (ReadMain.currentState == BookState.Opened) // only while actually reading, intended
             {
                 if (__instance.m_Animator.updateMode != AnimatorUpdateMode.UnscaledTime)
                 {

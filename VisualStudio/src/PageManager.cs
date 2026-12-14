@@ -235,6 +235,8 @@
                     Array.Resize(ref splitPages, position + additionChunk.Length); // resize main array to fit new pages
                     additionChunk.CopyTo(splitPages, position); // add current chunk to main array
                 }
+
+                Settings.UpdatePageSlider(splitPages.Length);
             }
 
             if (stage == BookSetupStage.SetCurrentPage) // sets current page, ensures the current page is odd, should run after "split"
@@ -279,8 +281,8 @@
                 
                 if (Settings.options.enableRTL)
                 {
-                    //ReadMain.importedRig.transform.localScale = new Vector3(-1f, 1f, 1f);
-                    ReadMain.weaponCamera.transform.localScale = new Vector3(-1f, 1f, 1f);
+                    MirrorTextCameras(true);
+                    if (ReadMain.usingBook) MirrorArms(true);
                     SetPage("p2", currentPage);
                     if (splitPages.Length > 1)
                     {
@@ -294,8 +296,8 @@
                 }
                 else
                 {
-                    //ReadMain.importedRig.transform.localScale = new Vector3(1f, 1f, 1f);
-                    ReadMain.weaponCamera.transform.localScale = new Vector3(1f, 1f, 1f);
+                    MirrorTextCameras(false);
+                    if (ReadMain.usingBook) MirrorArms(false);
                     SetPage("p1", currentPage);
                     if (splitPages.Length > 1)
                     {
@@ -413,6 +415,57 @@
 			ReadMain.h1.SetActive(state);
 			ReadMain.h2.SetActive(state);
 		}
+
+        // RTL: vanilla arms are shared with everything else, so they're mirrored only while the book is used and restored after
+        private static Vector3? armsScaleBeforeBook = null;
+        private static MonoBehaviour? personalityChirality = null; // Personality's left-handed mode sets arms scale every frame, book overrides it
+
+        public static void MirrorArms(bool mirror)
+        {
+            if (AA.objectToAppendTo == null) return;
+
+            Transform rig = AA.objectToAppendTo.transform.parent;
+
+            if (armsScaleBeforeBook == null)
+            {
+                armsScaleBeforeBook = rig.localScale;
+
+                foreach (MonoBehaviour mb in rig.GetComponents<MonoBehaviour>())
+                {
+                    if (mb.GetIl2CppType().Name == "Chirality" && mb.enabled)
+                    {
+                        personalityChirality = mb;
+                        mb.enabled = false;
+                    }
+                }
+            }
+
+            rig.localScale = new Vector3(mirror ? -1f : 1f, 1f, 1f);
+        }
+
+        // RTL: old version had text cameras parented to mirrored hands, here they're separate, so their picture is mirrored to match the book
+        public static void MirrorTextCameras(bool mirror)
+        {
+            foreach (GameObject? go in new GameObject?[] { ReadMain.pCam, ReadMain.hCam, ReadMain.cCam })
+            {
+                if (go == null) continue;
+
+                Camera cam = go.GetComponent<Camera>();
+                cam.ResetProjectionMatrix();
+                if (mirror) cam.projectionMatrix = cam.projectionMatrix * Matrix4x4.Scale(new Vector3(-1f, 1f, 1f));
+            }
+        }
+
+        public static void RestoreArms()
+        {
+            if (armsScaleBeforeBook == null) return;
+
+            if (AA.objectToAppendTo != null) AA.objectToAppendTo.transform.parent.localScale = armsScaleBeforeBook.Value;
+            if (personalityChirality != null) personalityChirality.enabled = true;
+
+            armsScaleBeforeBook = null;
+            personalityChirality = null;
+        }
 
         // Manage text and visibility of pages
         public static void PageFlip(string aEvent, bool RTL)

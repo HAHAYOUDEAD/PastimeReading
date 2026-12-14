@@ -13,6 +13,36 @@ namespace PastimeReading
         }
 
         public static ReadSettings options;
+
+        // ModSettings doesn't support changing slider range, so change values captured by its slider lambdas
+        public static void UpdatePageSlider(int pageCount)
+        {
+            FieldInfo pageField = typeof(ReadSettings).GetField(nameof(ReadSettings.currentPageSettings));
+            FieldInfo? refreshField = typeof(ModSettingsBase).GetField("refreshActions", BindingFlags.NonPublic | BindingFlags.Instance);
+
+            if (refreshField?.GetValue(options) is not List<Action> refreshActions) return;
+
+            foreach (Action action in refreshActions)
+            {
+                object? closure = action.Target;
+                if (closure == null || !Equals(closure.GetType().GetField("field")?.GetValue(closure), pageField)) continue;
+
+                FieldInfo? fromField = closure.GetType().GetField("from");
+                FieldInfo? toField = closure.GetType().GetField("to");
+                if (fromField == null || toField == null || closure.GetType().GetField("uiSlider")?.GetValue(closure) is not UISlider slider) return;
+
+                // left page is always odd, so the slider goes 1, 3, 5... up to the last odd page
+                float from = (float)fromField.GetValue(closure);
+                int lastOdd = pageCount % 2 == 0 ? pageCount - 1 : pageCount;
+                float to = Mathf.Max(lastOdd, from + 2f);
+
+                toField.SetValue(closure, to);
+                slider.numberOfSteps = (int)(to - from) / 2 + 1;
+                slider.value = (options.currentPageSettings - from) / (to - from);
+
+                return;
+            }
+        }
     }
 
     internal class ReadSettings : JsonModSettings
@@ -20,7 +50,7 @@ namespace PastimeReading
         [Section("Text settings")]
 
         [Name("Current page")]
-        [Description("Current page. Use to quickly navigate the book. \n\nCurrently there's no way to get actual number of pages for your book, so it's set to 999.")]
+        [Description("Current page. Use to quickly navigate the book.")]
         [Slider(1f, 999f, 500)]
         public int currentPageSettings = 1;
 
@@ -92,7 +122,7 @@ namespace PastimeReading
         public bool enableSway = false;
 
         [Name("Take off gloves")]
-        [Description("Visually take off gloves while using the book. Gloves stay on in your inventory and keep you warm. \n\nDefault: false")]
+        [Description("Visually take off gloves while using the book. Internally gloves stay on to keep you warm\n\nEnabling gloves might cause some clipping \n\nDefault: true")]
         public bool hideGloves = false;
 
         [Section("Reload")]
@@ -190,13 +220,6 @@ namespace PastimeReading
             if (currentAlignment != Settings.options.textAlignment)
             {
                 InitPages(BookSetupStage.FontSetup);
-            }
-
-            if (ReadMain.currentState == BookState.Opened)
-            {
-                Time.timeScale = Settings.options.timeScale;
-                GameManager.m_GlobalTimeScale = Settings.options.timeScale;
-                AA.currentAnimator.updateMode = Settings.options.timeScale == 1f ? AnimatorUpdateMode.Normal : AnimatorUpdateMode.UnscaledTime;
             }
 
 

@@ -49,10 +49,8 @@ namespace PastimeReading
         public static BookState currentState = BookState.Unused;
         //private static string currentCharacter;
 
-        private static float slowdownLerp;
         private static bool interrupted;
 
-        private static bool timescaleReset;
 
         public static bool lockInteraction;
 
@@ -60,7 +58,7 @@ namespace PastimeReading
 
         public static bool shouldCloseBook;
 
-        public static float weaponCameraFOV = 30f;//34.834f;
+        public static float weaponCameraFOV = 28f;//34.834f;
 
 
         public static bool CR_ManageBook_isRunning;
@@ -118,6 +116,60 @@ namespace PastimeReading
         public override void OnSceneWasUnloaded(int level, string name) // reset the book on scene unload
         {
             Stop();
+            RemoveSlowdown();
+        }
+
+        // Timescale: slowdown is a multiplier on top of whatever time speed the game or other mods set
+        private static float slowdownAmount; // 0 = normal speed, 1 = fully slowed down
+        private static float appliedSlowdown = 1f; // multiplier currently applied
+        private static float lastTimeScale;
+        private static float lastGlobalTimeScale;
+        private static bool fastRestore;
+
+        public static bool IsTimeSlowed() => appliedSlowdown != 1f;
+
+        private static void UpdateTimeScale()
+        {
+            if (Time.timeScale == 0f) return; // paused, wait
+
+            bool slow = usingBook && currentState == BookState.Opened && Settings.options.timeScale != 1f;
+
+            if (interrupted) fastRestore = true; // go faster if interrupted
+            float duration = !slow && fastRestore ? 0.3f : 2f;
+
+            slowdownAmount = Mathf.MoveTowards(slowdownAmount, slow ? 1f : 0f, Time.unscaledDeltaTime / duration);
+            if (slowdownAmount == 0f) fastRestore = false;
+
+            SetSlowdown(Mathf.Lerp(1f, Settings.options.timeScale, slowdownAmount));
+        }
+
+        private static void SetSlowdown(float multiplier)
+        {
+            if (multiplier == appliedSlowdown) return;
+
+            Time.timeScale = Time.timeScale / appliedSlowdown * multiplier;
+            GameManager.m_GlobalTimeScale = GameManager.m_GlobalTimeScale / appliedSlowdown * multiplier;
+            appliedSlowdown = multiplier;
+
+            lastTimeScale = Time.timeScale;
+            lastGlobalTimeScale = GameManager.m_GlobalTimeScale;
+
+            // book animation keeps normal speed while time is slowed
+            if (AA.currentAnimator != null) AA.currentAnimator.updateMode = multiplier == 1f ? AnimatorUpdateMode.Normal : AnimatorUpdateMode.UnscaledTime;
+        }
+
+        // instant, for scene change. Only undo values that are still ours, loading might have reset them already
+        private static void RemoveSlowdown()
+        {
+            if (appliedSlowdown != 1f)
+            {
+                if (Time.timeScale == lastTimeScale) Time.timeScale = Time.timeScale / appliedSlowdown;
+                if (GameManager.m_GlobalTimeScale == lastGlobalTimeScale) GameManager.m_GlobalTimeScale = GameManager.m_GlobalTimeScale / appliedSlowdown;
+            }
+
+            appliedSlowdown = 1f;
+            slowdownAmount = 0f;
+            fastRestore = false;
         }
 
         private static void Stop()
@@ -129,6 +181,7 @@ namespace PastimeReading
                 shouldCloseBook = false;
                 AA.Done();
                 AA.ActivateTool(AA.ToolPoint.Torso, false);
+                PageManager.RestoreArms();
                 interrupted = false;
                 
             }
@@ -143,8 +196,6 @@ namespace PastimeReading
 
             while (usingBook)
             {
-                weaponCamera.GetComponent<Camera>().fieldOfView = weaponCameraFOV;
-
                 // change page content
                 if (currentTurn == "next")
                 {
@@ -171,10 +222,7 @@ namespace PastimeReading
                 */
 
                 // destroyed
-                bool destroyFlag = AA.currentAnimator == null ||
-                !AA.currentAnimator.isActiveAndEnabled;
-
-                if (destroyFlag)
+                if (AA.currentAnimator == null)
                 {
                     Stop();
                     AA.DestroyOnMainMenu();
@@ -183,6 +231,18 @@ namespace PastimeReading
                     Utility.Log(CC.Cyan, "destroy");
                     yield break;
                 }
+
+                // disabled (fly mode turns off the hands), just put the book away, animator stays registered for next time
+                if (!AA.currentAnimator.isActiveAndEnabled)
+                {
+                    Stop();
+                    lockInteraction = false;
+                    CR_ManageBook_isRunning = false;
+                    Utility.Log(CC.Cyan, "disabled");
+                    yield break;
+                }
+
+                if (weaponCamera != null) weaponCamera.GetComponent<Camera>().fieldOfView = weaponCameraFOV;
 
                 // interrupt 
                 bool interruptFlag = InputManager.HasInteractedThisFrame() || // interaction
@@ -199,62 +259,6 @@ namespace PastimeReading
                 }
 
                 
-                // Timescale
-                if (currentState == BookState.Opened)
-                {
-                    if (Settings.options.timeScale != 1f && Time.timeScale != Settings.options.timeScale)
-                    {
-                        if (Mathf.Approximately(1f, Time.timeScale))
-                        {
-                            slowdownLerp = 0f;
-                        }
-
-                        Time.timeScale = GameManager.m_GlobalTimeScale = Mathf.Lerp(1f, Settings.options.timeScale, slowdownLerp += Time.unscaledDeltaTime / 2f);
-
-                        if (AA.currentAnimator.updateMode != AnimatorUpdateMode.UnscaledTime)
-                        {
-                            AA.currentAnimator.updateMode = AnimatorUpdateMode.UnscaledTime;
-                            timescaleReset = false;
-                        }
-
-                        //Utility.Log(CC.Cyan, "AA.Activate");
-                        //MelonLogger.Msg("opened " + Time.timeScale);
-                    }
-                }
-                else
-                {
-                    if (timescaleReset) yield return null;
-
-                    if (!Mathf.Approximately(1f, Time.timeScale))
-                    {
-                        if (Time.timeScale == Settings.options.timeScale)
-                        {
-                            slowdownLerp = 0f;
-                        }
-
-                        float coeff = 2f;
-
-                        if (interrupted) // go faster if interrupted
-                        {
-                            coeff = 0.3f;
-                        }
-
-                        Time.timeScale = GameManager.m_GlobalTimeScale = Mathf.Lerp(Settings.options.timeScale, 1f, slowdownLerp += Time.unscaledDeltaTime / coeff);
-
-                        //MelonLogger.Msg("closed " + Time.timeScale);
-
-                    }
-                    else if (AA.currentAnimator.updateMode != AnimatorUpdateMode.Normal) // reset animator to normal state when timescale = 1
-                    {
-                        AA.currentAnimator.updateMode = AnimatorUpdateMode.Normal;
-                        timescaleReset = true;
-                    }
-                }
-
-                
-
-
-
                 // stop book after animation finished
                 //StopOnBookClose();
 
@@ -295,13 +299,14 @@ namespace PastimeReading
             {
                 yield return new WaitForEndOfFrame();
             }
-            if (AA.activationPrevented)
+            if (AA.activationPrevented || !AA.animatorRegistered || AA.currentAnimator == null) // activation can also fail silently if animator isn't registered
             {
                 CR_WaitForUnequipAndUseBook_isRunning = false;
                 yield break;
             }
 
             AA.ActivateTool(AA.ToolPoint.Torso, true);
+            PageManager.MirrorArms(Settings.options.enableRTL);
             usingBook = true;
             MelonCoroutines.Start(ManageBook());
             MelonCoroutines.Start(ReadAnimation.ControlTilt());
@@ -383,6 +388,8 @@ namespace PastimeReading
 		public override void OnUpdate()
 		{
             if (!gameStarted) return;
+
+            UpdateTimeScale();
 
             // DEBUG
 

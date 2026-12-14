@@ -40,6 +40,8 @@ namespace PastimeReading
 
         public static bool IsAssemblyPresent(string assemblyName) => File.Exists(ReadMain.modsPath + "/" + assemblyName + ".dll");
 
+        public static bool GetKeyHeld(KeyCode key) => InputManager.HasContext(InputManager.m_CurrentContext) && Input.GetKey(key);
+
         public static bool IsAnyOverlayActive()
         {
 

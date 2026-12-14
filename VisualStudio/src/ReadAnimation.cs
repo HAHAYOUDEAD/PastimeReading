@@ -7,11 +7,16 @@ namespace PastimeReading
 {
     public class ReadAnimation
     {
-        public static readonly float iteractionAllowanceAngle = 27f;
+        public static readonly float[] iteractionAllowanceAngle = { 36.3f, 16.4f }; // per tilt mode: new, classic
 
         // offset of the arms from the camera, same as the old hands position
         public static float positionOffsetY = 0.16f;
         public static float positionOffsetZ = 0.07f;
+
+        // tuck: while the key is held the book can't go higher on screen than it is at this look down angle
+        public static float tuckAngle = 10.6f;
+        public static float tuckSpeed = 4f; // full slide takes 1/tuckSpeed seconds
+        private static float tuckAmount; // 0 = reading position, 1 = tucked
 
         // vanilla Aiming joint values before the tilt was applied, restored every frame so the tilt doesn't stack
         private static Quaternion jointRotationBase;
@@ -25,15 +30,16 @@ namespace PastimeReading
         public static IEnumerator ControlTilt()
         {
             CR_ControlTilt_isRunning = true;
+            tuckAmount = 0f;
 
             // book follows the camera through vanilla Aiming mode, the tilt itself is added in CameraTilt patch
             AA.objectToAppendTo.transform.localPosition = Vector3.zero;
             AA.objectToAppendTo.transform.localRotation = Quaternion.identity;
             GameManager.GetPlayerAnimationComponent().m_CameraBasedHandPositioningMode = PlayerAnimation.CameraBasedHandPositioningMode.Aiming;
 
-            while (ReadMain.usingBook || (AA.currentAnimator != null && AA.currentAnimator.isActiveAndEnabled))
+            while (AA.currentAnimator != null && (ReadMain.usingBook || AA.currentAnimator.isActiveAndEnabled)) // animator is gone on scene change
             {
-                if (GetLookDownAngle() < iteractionAllowanceAngle) ReadMain.lockInteraction = false;
+                if (IsTucked() || GetLookDownAngle() < iteractionAllowanceAngle[Settings.options.bookTilt]) ReadMain.lockInteraction = false;
                 else if (ReadMain.currentState == BookState.Opened) ReadMain.lockInteraction = true;
 
                 yield return new WaitForEndOfFrame();
@@ -52,30 +58,38 @@ namespace PastimeReading
         // 0 is looking straight ahead (or up), 90 is looking straight down
         public static float GetLookDownAngle() => Mathf.Clamp(-GameManager.GetVpFPSCamera().m_CurrentPitch, 0f, 90f);
 
+        public static bool IsTucked() => ReadMain.usingBook && Utility.GetKeyHeld(Settings.options.tuckKeyCode) && !Utility.IsAnyOverlayActive();
+
         public static void ApplyTilt(Transform joint)
         {
             jointRotationBase = joint.localRotation;
             jointPositionBase = joint.localPosition;
 
+            // unscaled, so the slide isn't slowed down by the time speed setting
+            tuckAmount = Mathf.MoveTowards(tuckAmount, IsTucked() ? 1f : 0f, tuckSpeed * Time.unscaledDeltaTime);
+            float tuck = Mathf.SmoothStep(0f, 1f, tuckAmount);
+
+            // tucked book uses the curve as if looking down no further than tuckAngle, so it never rises above the tuck spot
             float x = GetLookDownAngle();
+            float tuckX = Mathf.Min(x, tuckAngle);
 
-            float y = (10f / Mathf.Pow(1f + x / 55f, 1.7f) - 23f) / 100f + positionOffsetY;
-
-            float rX;
-            if (Settings.options.bookTilt == 0)
-            {
-                rX = 50f / Mathf.Pow(1f + (x - 8f) / 50f, 1.2f) - 50f; // new
-            }
-            else
-            {
-                rX = 40f / Mathf.Pow(1f + x / 45f, 2f) - 40f; // classic
-            }
+            float y = Mathf.Lerp(GetTiltPositionY(x), GetTiltPositionY(tuckX), tuck);
+            float rX = Mathf.Lerp(GetTiltRotationX(x, Settings.options.bookTilt), GetTiltRotationX(tuckX, 0), tuck); // tuck spot is the same in both modes, new curve keeps the book lower than classic at any angle
 
             // same as old hands parented to camera: offset in camera space, then tilt around the arms
             joint.localPosition = jointPositionBase + jointRotationBase * new Vector3(0f, y, positionOffsetZ);
             joint.localRotation = jointRotationBase * Quaternion.Euler(rX, 0f, 0f);
 
             tiltApplied = true;
+        }
+
+        public static float GetTiltPositionY(float x) => (10f / Mathf.Pow(1f + x / 55f, 1.7f) - 23f) / 100f + positionOffsetY;
+
+        public static float GetTiltRotationX(float x, int mode)
+        {
+            if (mode == 0) return 50f / Mathf.Pow(1f + (x - 8f) / 50f, 1.2f) - 50f; // new
+
+            return 40f / Mathf.Pow(1f + x / 45f, 2f) - 40f; // classic
         }
 
         public static void RemoveTilt()
@@ -105,7 +119,7 @@ namespace PastimeReading
 
             float rareTimer = 0f;
 
-            while (ReadMain.usingBook || (AA.currentAnimator != null && AA.currentAnimator.isActiveAndEnabled))
+            while (AA.currentAnimator != null && (ReadMain.usingBook || AA.currentAnimator.isActiveAndEnabled)) // animator is gone on scene change
             {
 
                 float speed = GameManager.m_vpFPSPlayer.Controller.Velocity.magnitude;
